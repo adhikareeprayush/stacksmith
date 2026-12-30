@@ -10,17 +10,29 @@ interface Check {
   run: () => Promise<boolean | string>;
 }
 
-export async function doctorCommand(): Promise<void> {
+interface CheckResult {
+  name: string;
+  passed: boolean;
+  message?: string;
+}
+
+export async function doctorCommand(options: { json?: boolean } = {}): Promise<void> {
   const cwd = process.cwd();
   const config = await readForgeConfig(cwd);
 
   if (!config) {
-    error("No stacksmith.config.json found in current directory.");
+    const message = "No stacksmith.config.json found in current directory.";
+    if (options.json) {
+      const results = [{ name: "stacksmith.config.json exists", passed: false, message }];
+      console.log(JSON.stringify(results, null, 2));
+    } else {
+      error(message);
+    }
     process.exitCode = 1;
     return;
   }
 
-  info(`Diagnosing ${config.name}...\n`);
+  if (!options.json) info(`Diagnosing ${config.name}...\n`);
 
   const checks: Check[] = [
     {
@@ -67,19 +79,27 @@ export async function doctorCommand(): Promise<void> {
     },
   ];
 
-  let failed = 0;
-
+  const results: CheckResult[] = [];
   for (const check of checks) {
     const result = await check.run();
-    if (result === true) {
-      success(check.name);
-    } else if (result === false) {
-      warn(check.name);
-      failed++;
-    } else {
-      warn(`${check.name} — ${result}`);
-      failed++;
-    }
+    results.push({
+      name: check.name,
+      passed: result === true,
+      message: typeof result === "string" ? result : undefined,
+    });
+  }
+
+  const failed = results.filter((result) => !result.passed).length;
+  if (failed > 0) process.exitCode = 1;
+
+  if (options.json) {
+    console.log(JSON.stringify(results, null, 2));
+    return;
+  }
+
+  for (const { name, passed, message } of results) {
+    if (passed) success(name);
+    else warn(message ? `${name} — ${message}` : name);
   }
 
   console.log();
@@ -87,6 +107,5 @@ export async function doctorCommand(): Promise<void> {
     success("All checks passed.");
   } else {
     warn(`${failed} check(s) need attention. Run \`stacksmith setup\` to fix common issues.`);
-    process.exitCode = 1;
   }
 }

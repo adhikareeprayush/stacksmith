@@ -80,9 +80,10 @@ program
 program
   .command("doctor")
   .description("Diagnose config and environment issues")
-  .action(async () => {
+  .option("--json", "output as JSON")
+  .action(async (options) => {
     try {
-      await doctorCommand();
+      await doctorCommand({ json: options.json });
     } catch (err) {
       error(err instanceof Error ? err.message : String(err));
       process.exitCode = 1;
