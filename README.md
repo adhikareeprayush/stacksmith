@@ -112,6 +112,8 @@ stacksmith add dockerignore     # .dockerignore
 stacksmith add vscode           # recommended VS Code extensions + settings
 ```
 
+`stacksmith doctor --json` prints an array of checks, each with a `name`, a boolean `passed`, and an optional diagnostic `message`. It still exits with status 1 when checks fail or the project config is missing.
+
 Run `stacksmith list` to see every preset, stack option, and feature with its availability.
 
 ## Planned features
@@ -135,6 +137,7 @@ stacksmith list                          # ✅ list presets, stack options, and 
 stacksmith add <feature>                 # ✅ add CI/editorconfig/dockerignore/vscode
 stacksmith setup                         # ✅ post-generation: install deps, git init, env setup
 stacksmith doctor                        # ✅ diagnose config/env/Node issues
+stacksmith doctor --json                 # one JSON array of checks for CI
 stacksmith update                        # 🚧 not yet implemented
 stacksmith ai <description>              # 🚧 not yet implemented
 ```
